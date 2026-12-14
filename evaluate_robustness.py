@@ -31,7 +31,12 @@ class BertScorer:
         self.config=json.loads((path/'decision_threshold.json').read_text(encoding='utf-8'))
         self.threshold=self.config['threshold']
         self.tokenizer=AutoTokenizer.from_pretrained(path,local_files_only=True)
-        self.model=AutoModelForSequenceClassification.from_pretrained(path,local_files_only=True,use_safetensors=True).to(self.device).eval()
+        architecture = json.loads((path/'config.json').read_text(encoding='utf-8')).get('architectures', [])
+        model_class = AutoModelForSequenceClassification
+        if 'DSIBertForMatching' in architecture:
+            from modeling_dsi import DSIBertForMatching
+            model_class = DSIBertForMatching
+        self.model = model_class.from_pretrained(path, local_files_only=True, use_safetensors=True).to(self.device).eval()
 
     def __call__(self,rows):
         values=[]

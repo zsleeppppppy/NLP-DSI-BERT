@@ -110,7 +110,19 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--smoke-test', action='store_true')
     parser.add_argument('--resume-from-checkpoint', type=Path)
+    parser.add_argument('--interaction-head', action='store_true')
+    parser.add_argument('--debias-alpha', type=float, default=0.0)
+    parser.add_argument('--debias-beta', type=float, default=0.0)
+    parser.add_argument('--swap-training', action='store_true')
+    parser.add_argument('--symmetric-kl', type=float, default=0.0)
+    parser.add_argument('--fgm-eps', type=float, default=0.0)
     args = parser.parse_args()
+    if min(args.debias_alpha, args.debias_beta, args.symmetric_kl, args.fgm_eps) < 0:
+        parser.error('DSI weights must be nonnegative')
+    if args.symmetric_kl and not args.swap_training:
+        parser.error('symmetric KL requires --swap-training')
+    if not args.interaction_head and (args.swap_training or args.debias_alpha or args.debias_beta or args.fgm_eps):
+        parser.error('DSI losses require --interaction-head')
     if args.batch_size < 1 or args.gradient_accumulation < 1 or args.epochs < 1:
         parser.error('batch size, accumulation and epochs must be positive')
     if not 8 <= args.max_length <= 512 or args.learning_rate <= 0:
@@ -134,11 +146,32 @@ def main():
         splits['train'] = splits['train'][:64]
         splits['validation'] = splits['validation'][:32]
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        args.model_dir, local_files_only=True, num_labels=2, use_safetensors=True,
-        id2label={0: 'not_match', 1: 'match'}, label2id={'not_match': 0, 'match': 1},
+    model_class = AutoModelForSequenceClassification
+    model_options = {}
+    trainer_class = Trainer
+    trainer_options = {}
+    collator = DataCollatorWithPadding(tokenizer, pad_to_multiple_of=8)
+    if args.interaction_head:
+        from transformers import BertConfig
+        from modeling_dsi import DSIBertForMatching, DSITrainer, PairCollator, training_dataset
+        config = BertConfig.from_pretrained(args.model_dir, local_files_only=True)
+        config.dsi_cls_id = tokenizer.cls_token_id
+        config.dsi_sep_id = tokenizer.sep_token_id
+        config.id2label = {0: 'not_match', 1: 'match'}
+        config.label2id = {'not_match': 0, 'match': 1}
+        model_class, model_options = DSIBertForMatching, {'config': config}
+        trainer_class = DSITrainer
+        trainer_options = {'kl_weight': args.symmetric_kl, 'fgm_eps': args.fgm_eps}
+        collator = PairCollator(tokenizer)
+    else:
+        model_options = {'num_labels': 2, 'id2label': {0: 'not_match', 1: 'match'},
+                         'label2id': {'not_match': 0, 'match': 1}}
+    model = model_class.from_pretrained(
+        args.model_dir, local_files_only=True, use_safetensors=True, **model_options,
     )
     train_dataset = encoded_dataset(splits['train'], tokenizer, args.max_length)
+    if args.interaction_head:
+        train_dataset = training_dataset(train_dataset, splits['train'], tokenizer, args)
     validation_dataset = encoded_dataset(splits['validation'], tokenizer, args.max_length)
     run_config = {
         'arguments': {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
@@ -163,12 +196,12 @@ def main():
         metric_for_best_model='macro_f1', greater_is_better=True,
         logging_steps=100, logging_first_step=True, disable_tqdm=True,
         report_to='none', seed=args.seed, data_seed=args.seed,
-        dataloader_num_workers=0, dataloader_pin_memory=True,
+        remove_unused_columns=not args.interaction_head, dataloader_num_workers=0, dataloader_pin_memory=True,
     )
-    trainer = Trainer(
+    trainer = trainer_class(
         model=model, args=training_args, train_dataset=train_dataset,
         eval_dataset=validation_dataset, processing_class=tokenizer,
-        data_collator=DataCollatorWithPadding(tokenizer, pad_to_multiple_of=8),
+        data_collator=collator, **trainer_options,
         compute_metrics=lambda result: metric_summary(result.label_ids, np.argmax(result.predictions, axis=1)),
         callbacks=[Progress(output)],
     )
