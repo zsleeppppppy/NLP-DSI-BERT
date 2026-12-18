@@ -27,3 +27,17 @@ __pycache__/
 !/artifacts/tfidf/
 /artifacts/tfidf/*
 !/artifacts/tfidf/split_manifest.csv
+
+.conda-env/
+.cache/
+models/
+*.safetensors
+*.pt
+*.pth
+*.joblib
+*.log
+*.pid
+*.zip
+*.tar.gz
+__pycache__/
+.env

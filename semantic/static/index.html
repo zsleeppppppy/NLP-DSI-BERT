@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>语义实验室 · 中文问题语义匹配</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="data:,"></head>
+<body><header><div class="wrap bar"><strong><i data-i="brand"></i>语义实验室</strong>
+<nav><button class="on"><i data-i="match"></i>语义匹配</button><button><i data-i="search"></i>FAQ 检索</button><button><i data-i="chart"></i>实验分析</button></nav>
+<small id="status">连接模型中</small></div></header>
+<main class="wrap">
+<div class="hero"><div class="tag">AFQMC　 /　 DSI-BERT</div><h1>中文问题语义匹配</h1><p id="desc">输入两个中文问题，判断它们是否表达相同或相近的意思。</p></div>
+<section>
+<article><div class="row"><h2><i data-i="edit"></i>输入问题</h2><button class="plain" id="clear"><i data-i="trash"></i>清空</button></div>
+<div class="inputs"><label><b>A</b>问题一<textarea id="a" maxlength="60" placeholder="输入第一个问题"></textarea><small></small></label>
+<button id="swap" title="交换问题顺序" aria-label="交换问题顺序"><i data-i="swap"></i></button>
+<label><b>B</b>问题二<textarea id="b" maxlength="60" placeholder="输入第二个问题"></textarea><small></small></label></div>
+<div id="examples">试试示例</div>
+<button class="primary" id="go"><i data-i="spark"></i>开始匹配</button></article>
+<article><div class="row"><h2><i data-i="chart"></i>匹配结果</h2><small id="time"></small></div><div id="out" aria-live="polite"></div></article>
+</section>
+<section hidden><article><h2><i data-i="search"></i>查找相似问题</h2><div class="query"><input id="q" maxlength="60" aria-label="查询问题" value="怎么更换银行卡绑定的手机号码？"><button class="primary" id="find">检索问题</button></div>
+<p id="scope"></p><div id="hits" aria-live="polite"></div></article></section>
+<section id="stats" hidden></section>
+<footer>语义实验室　·　AFQMC 中文金融问句匹配实验</footer></main><script src="/app.js"></script></body></html>
