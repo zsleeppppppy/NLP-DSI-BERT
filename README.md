@@ -85,3 +85,5 @@ artifacts/
 ```
 
 脚本将运行结果写入 `artifacts/`。已有模型时，可以用 `train_bert.py --output-dir artifacts/bert_run2` 为新实验指定独立目录。进一步的参数和文件说明见 [TF-IDF](README_TFIDF.md)、[BERT](README_BERT.md)和[鲁棒性实验](README_ROBUSTNESS.md)。
+
+受github上传文件大小限制，具体权重文件请前往hugging face链接https://huggingface.co/zzzzzwb/DSI-BERT-AFQMC 获取
